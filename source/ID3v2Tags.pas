@@ -115,6 +115,7 @@ type
     fAlwaysWriteUnicode: Boolean;
     fAutoCorrectCodepage: Boolean;
     fCharCode: TCodePage;
+    fMaxPaddingSize: Cardinal;
 
     function GetFrameIDString(ID:TFrameIDs):AnsiString;
 
@@ -256,6 +257,7 @@ type
     property VersionString: String read GetVersionString;
     property UsePadding: Boolean     read fUsePadding write fUsePadding;
     property UseClusteredPadding: Boolean read fUseClusteredPadding write fUseClusteredPadding;
+    property MaxPaddingSize: Cardinal read fMaxPaddingSize write fMaxPaddingSize;
 
     property AlwaysWriteUnicode: Boolean read fAlwaysWriteUnicode write fAlwaysWriteUnicode;
 
@@ -521,6 +523,7 @@ begin
   FExists := False;
   FTagSize := 0;
   fPaddingSize := 0;
+  fMaxPaddingSize := 102400;
   fFlgUnsynch       := False;
   fFlgCompression   := False;
   fFlgExtended      := False;
@@ -1045,8 +1048,8 @@ begin
               (not FUsePadding) OR
               // ExistingTag too small
               ((ID3v2Stream.Size + 30) >= ExistingTagSize) OR
-              // ExistingTag is way too large (max. padding Size: 500k)
-              (ExistingTagSize > ID3v2Stream.Size + 512000);
+              // ExistingTag is way too large
+              (ExistingTagSize > ID3v2Stream.Size + fMaxPaddingSize);
 
           if CacheAudio then
           begin

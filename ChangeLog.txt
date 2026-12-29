@@ -30,6 +30,10 @@ Bug fixes and changes in 3.4 (12/2026)
   for informational purposes only. Applications MUST NOT use them in decoding the 
   picture or deciding how to display it, but applications MAY use them to decide 
   whether or not to process a block.
+- Added Property TID3v2Tag.MaxPaddingSize. If removing data from the ID3v2 tag 
+  causes the padding size to exceed this value, the entire file is rewritten, and 
+  the padding is reduced to the standard, significantly smaller value (usually a 
+  few kB). Default value is 102400 (=100kib).
 - DemoExtended: 
   - Added "uses PngImage" for png support
   - Added ShowImageMetaData()

@@ -27,6 +27,8 @@ Supported file formats for this function: jpg, png and bmp
 * Added function `TCommentVector.GetPictureEx()`, which also returns MetaDataWidth, MetaDataHeight and MetaDataColorDepth, which can be stored as well in the   METADATA_BLOCK_PICTURE construct.  
 Note (quote from https://www.rfc-editor.org/rfc/rfc9639.html): *These values are for informational purposes only. Applications MUST NOT use them in decoding the picture or deciding how to display it, but applications MAY use them to decide whether or not to process a block.*
 
+* Added Property `TID3v2Tag.MaxPaddingSize`. If removing data from the ID3v2 tag causes the padding size to exceed this value, the entire file is rewritten, and the padding is reduced to the standard, significantly smaller value (usually a few kB). Default value is 102400 (=100kib).
+
 ### Bug fixes and changes in 3.3
 
 * Restored compatibilty to older Delphi versions (Delphi 7 and up)
