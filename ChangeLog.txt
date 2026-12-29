@@ -1,7 +1,7 @@
 =======================================================================
   AudioWerkzeugeBibliothek - ChangeLog 
-	Version 3.2
-	12/2025
+	Version 3.4
+	12/2026
 =======================================================================
 
 The library AudioWerkzeugeBibliothek originated from several format-specific 
@@ -17,6 +17,36 @@ AudioFile classes.
 Therefore, a lot of the previous methods like GetAllFrames or GetAllFields have 
 been replaced by a new method, which is the same for all classes.
 
+Bug fixes and changes in 3.4 (12/2026)
+======================================
+- TFlacPictureBlock.DataSize value was always 0
+- SetPicture() now also tries to add proper image Metadata (Width, Height, 
+  ColorDepth) to Pictures in *.flac files and VorbisComments (*.ogg, *.opus)
+  Supported file formats for this function: jpg, png and bmp
+- Added function TCommentVector.GetPictureEx(), which also returns MetaDataWidth, 
+  MetaDataHeight and MetaDataColorDepth, which can be stored as well in the 
+  METADATA_BLOCK_PICTURE construct.
+  Note (quote from https://www.rfc-editor.org/rfc/rfc9639.html): These values are 
+  for informational purposes only. Applications MUST NOT use them in decoding the 
+  picture or deciding how to display it, but applications MAY use them to decide 
+  whether or not to process a block.
+- DemoExtended: 
+  - Added "uses PngImage" for png support
+  - Added ShowImageMetaData()
+
+Bug fixes and changes in 3.3 (04/2026)
+======================================
+- Restored compatibilty to older Delphi versions (Delphi 7 and up)
+- Basic method TBaseAudioFile.GetPicture() now returns a picture labeled as 
+  "Front Cover" by preference.
+- Using Nil as destination stream in TBaseAudioFile.GetPicture() is possible now. 
+  In that case, only the pictures meta data is returned. 
+- The function TBaseAudioFile.SetPicture() now prefers to replace an image of the 
+  same type. If none is available, the first one is replaced.
+- New method TBaseAudioFile.AddPicture(). 
+  Please refer to Readme.md, the section "Pictures and cover art" for details 
+  about this.
+- m4a files: Mime Type "image/png" was not set properly.
 
 Bug fixes and changes in 3.2 (12/2025)
 ======================================
@@ -38,7 +68,6 @@ Bug fixes and changes in 3.2 (12/2025)
   Added property TBaseAudioFile.LastExceptionMessage. This can be used to get 
   more information about the last exception occured during a read/write 
   operation on files.
-
 
 Bug fixes and changes in 3.1.1 (12/2024)
 ========================================

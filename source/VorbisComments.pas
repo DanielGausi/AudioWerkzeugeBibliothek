@@ -183,6 +183,8 @@ type
             function SetText(aValue: UnicodeString; TextMode: teTextMode = tmReasonable): Boolean; override;
 
             function GetPicture(Dest: TStream; out aMime: AnsiString; out aPicType: TPictureType; out aDescription: UnicodeString): Boolean; override;
+            function GetPictureEx(Dest: TStream; out aMime: AnsiString; out aPicType: TPictureType; out aDescription: UnicodeString;
+              out MetaDataWidth, MetaDataHeight, MetaDataColorDepth: Cardinal): Boolean;
             function SetPicture(Source: TStream; aMime: AnsiString; aPicType: TPictureType; aDescription: UnicodeString): Boolean; override;
 
 
@@ -437,6 +439,7 @@ function TCommentVector.PicDataToBase64(Source: TStream; aMime: AnsiString;
                       aPicType: TPictureType; aDescription: UnicodeString): UTF8String;
 var
   PicBlock: TMetaDataBlockPicture;
+  w,h,c,n: Cardinal;
 begin
   // returns the data as a base64 encoded TMetaDataBlockPicture structure
   PicBlock := TMetaDataBlockPicture.Create;
@@ -444,6 +447,11 @@ begin
     picBlock.PictureType := aPicType;
     picBlock.Mime := aMime;
     picBlock.Description := aDescription;
+    if GetImageInfo(Source, w,h,c,n) then begin
+      picBlock.Width := w;
+      picBlock.Height := h;
+      picBlock.ColorDepth := c;
+    end;
     picBlock.PicData.Clear;
     picBlock.PicData.CopyFrom(Source, 0);
     result := PicBlock.AsBase64;
@@ -452,8 +460,8 @@ begin
   end;
 end;
 
-function TCommentVector.GetPicture(Dest: TStream; out aMime: AnsiString;
-  out aPicType: TPictureType; out aDescription: UnicodeString): Boolean;
+function TCommentVector.GetPictureEx(Dest: TStream; out aMime: AnsiString; out aPicType: TPictureType; out aDescription: UnicodeString;
+  out MetaDataWidth, MetaDataHeight, MetaDataColorDepth: Cardinal): Boolean;
 var
   PicBlock: TMetaDataBlockPicture;
 begin
@@ -473,11 +481,22 @@ begin
         aMime := picBlock.Mime;
         aPicType := picBlock.PictureType;
         aDescription := picBlock.Description;
+        MetaDataWidth      := picBlock.Width;
+        MetaDataHeight     := picBlock.Height;
+        MetaDataColorDepth := picBlock.ColorDepth;
       end;
     finally
       PicBlock.Free;
     end;
   end;
+end;
+
+function TCommentVector.GetPicture(Dest: TStream; out aMime: AnsiString;
+  out aPicType: TPictureType; out aDescription: UnicodeString): Boolean;
+var
+  d1,d2,d3: Cardinal;
+begin
+  Result := GetPictureEx(Dest, aMime, aPicType, aDescription, d1, d2, d3);
 end;
 
 function TCommentVector.SetPicture(Source: TStream; aMime: AnsiString;

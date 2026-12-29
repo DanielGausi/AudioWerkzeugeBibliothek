@@ -281,6 +281,8 @@ const
     function GetBackupFilename(aFilename: String): String;
     procedure AddZeroPadding(Target: TStream; Count: Integer);
 
+    function GetImageInfo(Source: TStream; out Width, Height, ColorDepth, NumberOfColors: Cardinal): Boolean;
+
 implementation
 
 function ConvertUTF8ToString(aUTF8String: UTF8String): UnicodeString;
@@ -385,6 +387,258 @@ begin
     result := (aID3v1Tag.ID = ID3V1_PREAMBLE)
           and (hiddenApeFooter.Preamble <> APE_PREAMBLE);
 end;
+
+{
+  GetImageInfo:
+  - Get Height, Width and ColorDepth from file header
+  - Supported image formats:
+    jpg, png, bmp
+  - NumberOfColors is (for now) ignored
+  (Written by ChatGPT)
+}
+function GetImageInfo(Source: TStream; out Width, Height, ColorDepth, NumberOfColors: Cardinal): Boolean;
+var
+  OldPosition: Int64;
+  Signature: array[0..7] of Byte;
+  W, H, D: Cardinal;
+
+  function ReadByte: Byte;
+  begin
+    Source.ReadBuffer(Result, SizeOf(Result));
+  end;
+
+  function ReadUInt16BE: Word;
+  begin
+    Result := Word(ReadByte) shl 8;
+    Result := Result or ReadByte;
+  end;
+
+  function ReadUInt32BE: Cardinal;
+  begin
+    Result := Cardinal(ReadUInt16BE) shl 16;
+    Result := Result or ReadUInt16BE;
+  end;
+
+  function ReadUInt16LE: Word;
+  begin
+    Source.ReadBuffer(Result, SizeOf(Result));
+  end;
+
+  function ReadUInt32LE: Cardinal;
+  begin
+    Source.ReadBuffer(Result, SizeOf(Result));
+  end;
+
+  function ReadInt32LE: Integer;
+  begin
+    Source.ReadBuffer(Result, SizeOf(Result));
+  end;
+
+  function SkipBytes(Count: Int64): Boolean;
+  begin
+    Result := (Count >= 0)
+          and (Count <= Source.Size - Source.Position);
+    if Result then
+      Source.Seek(Count, soCurrent);
+  end;
+
+
+  // ----------------------------------------------------------
+  // PNG
+  // ----------------------------------------------------------
+
+  function ReadPNG: Boolean;
+  var
+    BitDepth, ColorType: Byte;
+  begin
+    Result := False;
+    // IHDR: Chunk length and chunk type
+    Source.Position := OldPosition + 8;
+
+    if ReadUInt32BE <> 13 then Exit;
+    if ReadUInt32BE <> $49484452 then Exit; // 'IHDR'
+
+    W := ReadUInt32BE;
+    H := ReadUInt32BE;
+    BitDepth  := ReadByte;
+    ColorType := ReadByte;
+    case ColorType of
+      0: D := BitDepth;     // Grayscale
+      2: D := BitDepth * 3; // RGB
+      3: D := BitDepth;     // Indexed color
+      4: D := BitDepth * 2; // Grayscale + Alpha
+      6: D := BitDepth * 4; // RGBA
+    else
+      Exit;
+    end;
+    Result := (W > 0) and (H > 0) and (D > 0);
+  end;
+
+
+  // ----------------------------------------------------------
+  // JPEG
+  // ----------------------------------------------------------
+
+  function ReadJPEG: Boolean;
+  var
+    Marker: Byte;
+    SegmentLength: Word;
+    Precision, Components: Byte;
+  begin
+    Result := False;
+
+    // Skip SOI marker ($FFD8)
+    Source.Position := OldPosition + 2;
+
+    while Source.Position < Source.Size do begin
+
+      // Each marker starts with $FF
+      if ReadByte <> $FF then Exit;
+
+      // Skip additional $FF fill bytes
+      repeat
+        Marker := ReadByte;
+      until Marker <> $FF;
+
+      case Marker of
+        // EOI, SOS or invalid marker:
+        // No SOF found before image data.
+        $D9, $DA, $00: Exit;
+
+        // Standalone markers without segment length
+        $01, $D0..$D7: Continue;
+      end;
+
+      SegmentLength := ReadUInt16BE;
+      if SegmentLength < 2 then Exit;
+      if SegmentLength - 2 >
+         Source.Size - Source.Position then Exit;
+
+      case Marker of
+        // Start Of Frame markers
+        $C0, $C1, $C2, $C3,
+        $C5, $C6, $C7,
+        $C9, $CA, $CB,
+        $CD, $CE, $CF:
+        begin
+          if SegmentLength < 8 then Exit;
+
+          Precision  := ReadByte;
+          H          := ReadUInt16BE;
+          W          := ReadUInt16BE;
+          Components := ReadByte;
+
+          if SegmentLength <> 8 + 3 * Components then
+            Exit;
+
+          D := Cardinal(Precision) * Components;
+
+          Result := (W > 0) and (H > 0) and (D > 0);
+          Exit;
+        end;
+
+      else
+        // Skip APPn, COM, DQT, DHT, etc.
+        if not SkipBytes(SegmentLength - 2) then Exit;
+      end;
+    end;
+  end;
+
+
+  // ----------------------------------------------------------
+  // BMP
+  // ----------------------------------------------------------
+
+  function ReadBMP: Boolean;
+  var
+    HeaderSize: Cardinal;
+    SignedWidth, SignedHeight: Integer;
+    Planes: Word;
+  begin
+    Result := False;
+
+    // Skip BITMAPFILEHEADER (14 bytes)
+    Source.Position := OldPosition + 14;
+
+    HeaderSize := ReadUInt32LE;
+
+    if HeaderSize = 12 then begin
+      // BITMAPCOREHEADER (old OS/2 and Windows format)
+      W := ReadUInt16LE;
+      H := ReadUInt16LE;
+      Planes := ReadUInt16LE;
+      D      := ReadUInt16LE;
+    end
+    else if HeaderSize >= 40 then begin
+      // BITMAPINFOHEADER and newer variants
+      SignedWidth  := ReadInt32LE;
+      SignedHeight := ReadInt32LE;
+      if SignedWidth <= 0 then Exit;
+      if SignedHeight = 0 then Exit;
+      W := Cardinal(SignedWidth);
+      // Negative height indicates a top-down bitmap.
+      H := Cardinal(Abs(Int64(SignedHeight)));
+      Planes := ReadUInt16LE;
+      D      := ReadUInt16LE;
+    end
+    else
+      Exit;
+    Result := (Planes = 1)
+          and (W > 0) and (H > 0) and (D > 0);
+  end;
+
+
+begin
+  Result := False;
+
+  Width          := 0;
+  Height         := 0;
+  ColorDepth     := 0;
+  NumberOfColors := 0;
+  W := 0;
+  H := 0;
+  D := 0;
+
+  if not Assigned(Source) then Exit;
+
+  OldPosition := Source.Position;
+  try
+    try
+      Source.ReadBuffer(Signature, SizeOf(Signature));
+
+      if (Signature[0] = $FF) and (Signature[1] = $D8) then
+        Result := ReadJPEG
+
+      else if (Signature[0] = $89)
+          and (Signature[1] = $50)
+          and (Signature[2] = $4E)
+          and (Signature[3] = $47)
+          and (Signature[4] = $0D)
+          and (Signature[5] = $0A)
+          and (Signature[6] = $1A)
+          and (Signature[7] = $0A) then
+        Result := ReadPNG
+
+      else if (Signature[0] = $42)
+          and (Signature[1] = $4D) then
+        Result := ReadBMP;
+
+      if Result then begin
+        Width      := W;
+        Height     := H;
+        ColorDepth := D;
+      end;
+
+    except
+      on E: EStreamError do
+        Result := False;
+    end;
+  finally
+    Source.Position := OldPosition;
+  end;
+end;
+
+
 
 
 { EAWBException }

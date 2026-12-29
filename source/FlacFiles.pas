@@ -149,7 +149,7 @@ type
             procedure SetNumberOfColors(Value: Cardinal);
             procedure SetPictureType   (Value: TPictureType);
         protected
-
+          function GetDataSize: Integer; override;
         public
             property PictureType: TPictureType read GetPictureType write SetPictureType;
             property MimeType: AnsiString read GetMime write SetMime;
@@ -576,6 +576,11 @@ begin
   fMetaDataBlockPicture.CopyPicData(Target);
 end;
 
+function TFlacPictureBlock.GetDataSize: Integer;
+begin
+  Result := fMetaDataBlockPicture.Size;
+end;
+
 function TFlacPictureBlock.ReadFromStream(aSourceHeader: TMetaDataBlockHeader;
   Source: TStream): Boolean;
 begin
@@ -609,6 +614,8 @@ begin
 end;
 
 function TFlacPictureBlock.SetPicture(Source: TStream; aMime: AnsiString; aPicType: TPictureType; aDescription: UnicodeString): Boolean;
+var
+   w,h,c,n: Cardinal;
 begin
   result := PicBlockSize(Source, aMime, aDescription) < cMaxBlockSize;
 
@@ -616,9 +623,16 @@ begin
     MimeType        := aMime;
     PicDescription  := aDescription;
     PictureType     := aPicType;
-    Width         := 0;
-    Height        := 0;
-    ColorDepth    := 0;
+
+    if GetImageInfo(Source, w, h, c, n) then begin
+      Width      := w;
+      Height     := h;
+      ColorDepth := c;
+    end else begin
+      Width      := 0;
+      Height     := 0;
+      ColorDepth := 0;
+    end;
     NumberOfColors:= 0;
 
     fMetaDataBlockPicture.PicData.Clear;

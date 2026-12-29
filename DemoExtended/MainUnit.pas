@@ -4,7 +4,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, ExtCtrls, Jpeg, ContNrs, AudioFiles.Base, AudioFiles.BaseTags,
+  Dialogs, StdCtrls, ExtCtrls, Jpeg, PngImage, ContNrs, AudioFiles.Base, AudioFiles.BaseTags,
   AudioFiles.Factory,  AudioFiles.Declarations, BaseApeFiles, ApeTagItem, ID3v2Frames,
   ID3v1Tags, ID3v2Tags, Apev2Tags, VorbisComments,
   Mp3Files, FlacFiles, BaseVorbisFiles, OggVorbisFiles, MonkeyFiles, WavPackFiles,
@@ -58,6 +58,7 @@ type
     pmNew: TMenuItem;
     MemoSpecific: TMemo;
     cbSetPictureMode: TComboBox;
+    lblImageMetaData: TLabel;
     procedure FormDestroy(Sender: TObject);
     procedure BtnSaveClick(Sender: TObject);
     procedure cbPicturesChange(Sender: TObject);
@@ -69,6 +70,7 @@ type
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure pmNewClick(Sender: TObject);
     procedure pmEditClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
   private
     { Private-Deklarationen }
     AudioFile: TBaseAudioFile;
@@ -80,6 +82,8 @@ type
     function AllowEdit(TagItem: TTagItem): Boolean;
     procedure AddTagItem(TagItem: TTagItem; Tag, Key, Description, Value: String);
     procedure RefillTagItems;
+
+    procedure ShowImageMetaData(aTagItem: TTagItem);
 
   public
     { Public-Deklarationen }
@@ -93,6 +97,11 @@ implementation
 uses NewPicture, FNewTagItem;
 
 {$R *.dfm}
+
+procedure TMainFormAWB.FormCreate(Sender: TObject);
+begin
+  lblImageMetaData.Caption := '';
+end;
 
 procedure TMainFormAWB.FormDestroy(Sender: TObject);
 begin
@@ -274,8 +283,9 @@ begin
   TagItems := TTagItemList.Create;
   try
     AudioFile.GetTagList(TagItems, [tctAll]);
-    for i := 0 to TagItems.Count - 1 do
+    for i := 0 to TagItems.Count - 1 do begin
       AddTagItem(TagItems[i], cTagTypes[TagItems[i].TagType], TagItems[i].Key, TagItems[i].ReadableKey, TagItems[i].GetText(tmForced));
+    end;
   finally
     TagItems.Free;
   end;
@@ -309,6 +319,7 @@ begin
           ImageAssigned := True;
           cbPictures.ItemIndex := 0;
           ShowImageFromStream(Stream, Image1);
+          ShowImageMetaData(picList[i]);
         end;
       end;
     end;
@@ -320,8 +331,10 @@ begin
     picList.Free;
   end;
 
-  if not ImageAssigned then
-    Image1.Picture.Assign(Nil);
+  if not ImageAssigned then begin
+    Image1.Picture.Assign(nil);
+    ShowImageMetaData(nil)
+  end;
 end;
 
 procedure TMainFormAWB.BtnNewPictureClick(Sender: TObject);
@@ -444,12 +457,44 @@ begin
   try
     if TTagItem(cbPictures.Items.Objects[cbPictures.ItemIndex]).GetPicture(stream, Mime, PicType, Description) then begin
       ShowImageFromStream(Stream, Image1);
+      ShowImageMetaData(TTagItem(cbPictures.Items.Objects[cbPictures.ItemIndex]));
     end
-    else
-      Image1.Picture.Assign(Nil);
+    else begin
+      Image1.Picture.Assign(nil);
+      ShowImageMetaData(nil);
+    end;
   finally
     stream.Free;
   end;
+end;
+
+procedure TMainFormAWB.ShowImageMetaData(aTagItem: TTagItem);
+var
+  fb: TFlacPictureBlock;
+  PicBlock: TMetaDataBlockPicture;
+  aMime: AnsiString;
+  aPicType: TPictureType;
+  aDescription: UnicodeString;
+  MetaDataWidth, MetaDataHeight, MetaDataColorDepth: Cardinal;
+begin
+  if (aTagItem is TFlacPictureBlock) then begin
+    fb := TFlacPictureBlock(aTagItem);
+    if (fb.Width > 0) and (fb.Height > 0) and (fb.ColorDepth > 0) then
+      lblImageMetaData.Caption := Format('%dx%d, %db ', [fb.Width, fb.Height, fb.ColorDepth])
+    else
+      lblImageMetaData.Caption := 'Block contains no image dimension';
+  end else
+  if (aTagItem is TCommentVector) and SameText(aTagItem.Key, 'METADATA_BLOCK_PICTURE') then begin
+
+    if TCommentVector(aTagItem).GetPictureEx(nil, aMime, aPicType, aDescription, MetaDataWidth, MetaDataHeight, MetaDataColorDepth)
+      and (MetaDataWidth > 0) and (MetaDataHeight > 0) and (MetaDataColorDepth > 0)
+    then
+      lblImageMetaData.Caption := Format('%dx%d, %db ', [MetaDataWidth, MetaDataHeight, MetaDataColorDepth])
+    else
+      lblImageMetaData.Caption := 'Block contains no image dimension';
+  end else
+    lblImageMetaData.Caption := '';
+
 end;
 
 

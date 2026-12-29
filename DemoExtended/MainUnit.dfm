@@ -10,6 +10,7 @@ object MainFormAWB: TMainFormAWB
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
+  OnCreate = FormCreate
   OnDestroy = FormDestroy
   DesignSize = (
     966
@@ -118,9 +119,16 @@ object MainFormAWB: TMainFormAWB
       Left = 9
       Top = 24
       Width = 160
-      Height = 160
+      Height = 153
       Proportional = True
       Stretch = True
+    end
+    object lblImageMetaData: TLabel
+      Left = 9
+      Top = 181
+      Width = 12
+      Height = 13
+      Caption = '...'
     end
     object cbPictures: TComboBox
       Left = 175

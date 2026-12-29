@@ -1,4 +1,4 @@
-# AudioWerkzeugeBibliothek (v3.3)
+# AudioWerkzeugeBibliothek (v3.4)
 
 A Delphi library for audio files. 
 
@@ -16,6 +16,16 @@ Supported Tag formats (**bold: new in v3.0**):
 Limitations:
 
 * no support for compression and encryption in ID3v2-Tags.
+
+### Bug fixes and changes in 3.4
+
+* `TFlacPictureBlock.DataSize` value was always 0
+
+* `SetPicture()` now also tries to add proper image Metadata (Width, Height, ColorDepth) to Pictures in `.flac` files and VorbisComments (`.ogg`, `.opus`).  
+Supported file formats for this function: jpg, png and bmp
+
+* Added function `TCommentVector.GetPictureEx()`, which also returns MetaDataWidth, MetaDataHeight and MetaDataColorDepth, which can be stored as well in the   METADATA_BLOCK_PICTURE construct.  
+Note (quote from https://www.rfc-editor.org/rfc/rfc9639.html): *These values are for informational purposes only. Applications MUST NOT use them in decoding the picture or deciding how to display it, but applications MAY use them to decide whether or not to process a block.*
 
 ### Bug fixes and changes in 3.3
 
