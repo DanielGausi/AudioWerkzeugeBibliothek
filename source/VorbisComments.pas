@@ -515,23 +515,24 @@ end;
 function TCommentVector.ReadFromStream(Source: TStream): Boolean;
 var c, e: integer;
     rawString: Utf8String;
-    rawStringUnicode: String;
+    rawStringUnicode: UnicodeString;
 begin
     result := false;
     Source.Read(c, SizeOf(c));
     if ValidateLength(Source, c) then begin
         setlength(rawString, c);
         Source.Read(rawString[1], length(rawString));
-        rawStringUnicode := String(rawString);
+        {$IFDEF UNICODE}
+          rawStringUnicode := UnicodeString(rawString);
+        {$ELSE}
+          rawStringUnicode := UTf8Decode(rawString);
+        {$ENDIF}
+
         e := pos('=', rawStringUnicode);
         if e > 0 then begin
           result := true;
           FieldName := Copy(rawStringUnicode, 1, e-1);
-          {$IFDEF UNICODE}
-              fValue := Copy(rawStringUnicode, e+1, length(rawStringUnicode) - e );
-          {$ELSE}
-              fValue := Copy(rawStringUnicode, e+1, length(rawStringUnicode) - e );
-          {$ENDIF}
+          fValue := Copy(rawStringUnicode, e+1, length(rawStringUnicode) - e );
         end;
     end;
 end;

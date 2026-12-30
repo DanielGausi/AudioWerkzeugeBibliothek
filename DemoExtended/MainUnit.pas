@@ -1,10 +1,12 @@
 unit MainUnit;
 
+{$I ..\source\config.inc}
+
 interface
 
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, ExtCtrls, Jpeg, PngImage, ContNrs, AudioFiles.Base, AudioFiles.BaseTags,
+  Dialogs, StdCtrls, ExtCtrls, Jpeg, {$IFDEF USE_PNG}PNGImage,{$ENDIF} ContNrs, AudioFiles.Base, AudioFiles.BaseTags,
   AudioFiles.Factory,  AudioFiles.Declarations, BaseApeFiles, ApeTagItem, ID3v2Frames,
   ID3v1Tags, ID3v2Tags, Apev2Tags, VorbisComments,
   Mp3Files, FlacFiles, BaseVorbisFiles, OggVorbisFiles, MonkeyFiles, WavPackFiles,
@@ -471,7 +473,6 @@ end;
 procedure TMainFormAWB.ShowImageMetaData(aTagItem: TTagItem);
 var
   fb: TFlacPictureBlock;
-  PicBlock: TMetaDataBlockPicture;
   aMime: AnsiString;
   aPicType: TPictureType;
   aDescription: UnicodeString;

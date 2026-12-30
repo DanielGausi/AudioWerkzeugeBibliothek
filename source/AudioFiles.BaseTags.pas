@@ -268,12 +268,13 @@ end;
 
 function ValidateLength(aStream: TStream; aValue: Integer): Boolean;
 begin
-  result := aValue > 0;
-  if (aValue > aStream.Size) then
-    raise EAWBException.Create(awbeDataSizeTooLarge)
-  else
-    if (aValue < 0) then
-      raise EAWBException.Create(awbeDataSizeNegative);
+  if aValue < 0 then
+    raise EAWBException.Create(awbeDataSizeNegative);
+
+  if aValue > aStream.Size - aStream.Position then
+    raise EAWBException.Create(awbeDataSizeTooLarge);
+
+  Result := aValue > 0;
 end;
 
 { TTagItemList }
