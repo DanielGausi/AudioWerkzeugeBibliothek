@@ -1,4 +1,4 @@
-# AudioWerkzeugeBibliothek (v3.4)
+# AudioWerkzeugeBibliothek (v3.4.1)
 
 A Delphi library for audio files. 
 
@@ -16,6 +16,10 @@ Supported Tag formats (**bold: new in v3.0**):
 Limitations:
 
 * no support for compression and encryption in ID3v2-Tags.
+
+### Bug fix in 3.4.1
+
+* Fixed UTF8 decoding in VorbisComments (for Delphi 2007 and before)
 
 ### Bug fixes and changes in 3.4
 
@@ -72,7 +76,7 @@ Note (quote from https://www.rfc-editor.org/rfc/rfc9639.html): *These values are
 
 + Method `TOggContainer.ReadPackets(Target: TObjectList)` to get all packets from the OggStream. 
 
-+ Property `TOpusFile.VBR` *(which should be `True` in almost every case)**
++ Property `TOpusFile.VBR` *(which should be `True` in almost every case)*
 
 + Methods to read/write Integer atoms in m4a Files. 
   *Note: Use with caution. I need this in my main project "Nemp" for the "tmpo" atom (aka BPM, Beats Per Minute), but this is not widely tested for other atoms. The documentation there is not very helpful, and there are some inconsistencies regarding Signed/Unsigned Integers and the size of the values (8, 16, 24, 32 Bit).*

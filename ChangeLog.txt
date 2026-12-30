@@ -1,6 +1,6 @@
 =======================================================================
   AudioWerkzeugeBibliothek - ChangeLog 
-	Version 3.4
+	Version 3.4.1
 	12/2026
 =======================================================================
 
@@ -16,6 +16,11 @@ AudioFile classes.
 
 Therefore, a lot of the previous methods like GetAllFrames or GetAllFields have 
 been replaced by a new method, which is the same for all classes.
+
+
+Bug fix in 3.4.1 (12/2026)
+==========================
+- Fixed UTF8 decoding in VorbisComments (for Delphi 2007 and before)
 
 Bug fixes and changes in 3.4 (12/2026)
 ======================================
